@@ -14,6 +14,7 @@ from rasterio.transform import Affine
 
 path = os.getcwd()
 
+
 CURRENT_FOLDER = os.path.dirname(os.path.abspath(__file__))
 DATA_FOLDER = os.path.abspath(CURRENT_FOLDER + "/../" + "data")
 TIFF_DATA_FOLDER = os.path.join(DATA_FOLDER, "rain", "tiff")
@@ -100,7 +101,7 @@ def transform_resample_monthly_tif_filenames(tif_filename: str):
         dst.write(reversed_data, 1)
 
     os.system(
-        """gdalwarp -tr 0.01 -0.01 -r sum {} {} -co COMPRESS=DEFLATE""".format(
+        """gdalwarp -overwrite -tr 0.01 -0.01 -r sum {} {} -co COMPRESS=DEFLATE""".format(
             tif_filename.replace(".tif", "_flipped.tif"),
             tif_filename.replace(".tif", "_resampled.tif"),
         )
@@ -168,13 +169,12 @@ def parse_and_format_data(year: int, start_date: str, end_date: str):
     return None
 
 
-def retrieve_subdistrict_data(year: int):
+def retrieve_subdistrict_data(year: int, start_date: str, end_date: str):
     """
-    Retrives subdistrict data from the year wise .tif file
+    Retrives subdistrict data from the monthly .tif files
+    for every month between start_date and end_date
     """
-    for month in [
-       "10"
-    ]:
+    for month in pd.period_range(start_date, end_date, freq="M").strftime("%m"):
         month_and_year_filename = "{}_{}".format(str(year), str(month))
         try:
             raster = rasterio.open(
@@ -227,10 +227,10 @@ if __name__ == "__main__":
         end_date = input("Enter end date (YYYY-MM-DD): ")
     else:
         # For historical years, these will be ignored by the functions
-        start_date = f"{year}-10-01"
-        end_date = f"{year}-10-30"
+        start_date = f"{year}-11-01"
+        end_date = f"{year}-11-30"
 
 
     download_data(year, start_date=start_date, end_date=end_date)
     parse_and_format_data(year, start_date=start_date, end_date=end_date)
-    retrieve_subdistrict_data(year)
+    retrieve_subdistrict_data(year, start_date=start_date, end_date=end_date)
